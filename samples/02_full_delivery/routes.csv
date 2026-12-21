@@ -1,0 +1,4 @@
+arc_id,source,target,route_capacity_units,cost_per_unit,total_lead_time_days
+Supply,Supplier,Warehouse,220,1,1
+To_A,Warehouse,Market_A,100,1,1
+To_B,Warehouse,Market_B,100,3,1

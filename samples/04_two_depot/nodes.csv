@@ -1,0 +1,8 @@
+node_id,node_type,capacity_units,demand_units
+Supplier_North,supplier,180,0
+Supplier_South,supplier,140,0
+Depot_West,distribution_centre,160,0
+Depot_East,distribution_centre,130,0
+Market_Central,market,0,120
+Market_Coastal,market,0,110
+Market_Inland,market,0,100

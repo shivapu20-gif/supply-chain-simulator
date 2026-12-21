@@ -1,0 +1,13 @@
+node_id,node_type,capacity_units,demand_units
+SUP_CHN,supplier,742,0
+SUP_JPN,supplier,574,0
+SUP_KOR,supplier,584,0
+OGW_CHN,origin_gateway,1100,0
+OGW_SGP,origin_gateway,941,0
+DGW_NLD,destination_gateway,961,0
+DGW_GBR,destination_gateway,1019,0
+DC_NLD,distribution_centre,813,0
+DC_DEU,distribution_centre,786,0
+MKT_GBR,market,0,364
+MKT_FRA,market,0,423
+MKT_DEU,market,0,384

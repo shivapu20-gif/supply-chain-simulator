@@ -1,0 +1,11 @@
+arc_id,source,target,route_capacity_units,cost_per_unit,total_lead_time_days
+R01,Supplier_North,Depot_West,140,2,2
+R02,Supplier_North,Depot_East,100,4,3
+R03,Supplier_South,Depot_West,100,3,2
+R04,Supplier_South,Depot_East,120,2,1
+R05,Depot_West,Market_Central,120,1,1
+R06,Depot_West,Market_Coastal,100,3,2
+R07,Depot_West,Market_Inland,100,7,3
+R08,Depot_East,Market_Central,100,3,2
+R09,Depot_East,Market_Coastal,110,2,1
+R10,Depot_East,Market_Inland,100,5,2

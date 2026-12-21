@@ -1,0 +1,5 @@
+node_id,node_type,capacity_units,demand_units
+Supplier,supplier,120,0
+Warehouse,distribution_centre,120,0
+Market_A,market,0,100
+Market_B,market,0,100
