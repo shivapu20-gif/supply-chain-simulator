@@ -222,7 +222,7 @@ gain = comparison.iloc[1].minimum_market_fulfilment_pct-comparison.iloc[0].minim
 extra = comparison.iloc[1].shipping_cost-comparison.iloc[0].shipping_cost
 a, b = comparison.iloc[0], comparison.iloc[1]
 premium = f"{extra/a.shipping_cost:+.2%}" if a.shipping_cost > 1e-7 else f"{extra:+.2f} units"
-if abs(extra)<0.0001:
+if premium in ("-0.00%", "+0.00%") or (a.shipping_cost <= 1e-7 and abs(extra) < 0.005):
     premium = "0%"
 cards = [("Lowest fulfilment · cost first", f"{a.minimum_market_fulfilment_pct:.2f}%"), ("With market protection", f"{b.minimum_market_fulfilment_pct:.2f}%"), ("Shipping cost change", premium)]
 st.markdown(f"""<style>
