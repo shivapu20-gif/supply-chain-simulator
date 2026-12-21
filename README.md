@@ -1,5 +1,7 @@
 # Supply chain disruption simulator
 
+[**Try the live simulator**](https://shiv-supply-chain.streamlit.app/)
+
 **Shiv Solanki · MSc Data Science & Analytics, Brunel University London**
 
 A Dutch distribution centre loses 60% of its capacity. Should a planner concentrate the shortage in one market to keep shipping costs low, or spread it across three markets?
