@@ -63,3 +63,11 @@ Use the sidebar to download a sample pair or upload two non-confidential CSVs. S
 - Routes require arc_id, source, target, route_capacity_units and cost_per_unit. The optional total_lead_time_days field defaults to zero. Keep units consistent across the network.
 
 The four smaller examples illustrate shortages, full delivery, disconnection and two-depot routing. The ZIP export contains effective inputs and both policies’ results. Tiny differences in raw CSV totals reflect solver tolerances.
+
+## Interactive globe
+
+The Asia–Europe sample projects 12 locations and 20 directed links onto a rotating sphere. Drag or use arrow keys to rotate, scroll or pinch to zoom, and use the regional views to inspect Europe or Asia. Select a point or route on the map or in the inspector. Try the China supplier, Dutch depot or A09 to run a disruption. Presets run one disruption at a time. Changing presets can reset manual edits.
+
+Switch allocation policy to update route flows. Highlight policy changes to see where volumes differ. Markers show direction only. Their speed does not represent transit time. The route inspector reports flow and capacity in model units. CSV networks and smaller examples use a diagram because they have no geographic metadata.
+
+Facility positions are illustrative, and paths are raised arcs between endpoints. No map API key or tracking feed is needed. The border mesh and land polygons in earth.b64 are zlib-compressed, base64-encoded geometry derived from Natural Earth via [world-atlas 2.0.2](https://github.com/topojson/world-atlas) at 1:110m scale. See WORLD-ATLAS-LICENSE.

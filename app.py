@@ -10,7 +10,7 @@ import pandas as pd
 import networkx as nx
 import streamlit as st
 import altair as alt
-import html
+from globe import display, EVENTS
 from src.models.service_first import solve_service_first, build_network_model, _maximum_delivery_target
 from src.models.minimum_service import solve_minimum_service_cost
 
@@ -19,47 +19,22 @@ ROOT = Path(__file__).resolve().parent
 with st.sidebar:
     st.markdown("### Allocation Lab")
     st.caption("SUPPLY-CHAIN PLANNING")
-    theme = st.selectbox("Appearance", ["Burgundy & parchment", "Haze blue & green"])
+    theme = st.selectbox("Appearance", ["Midnight blue", "Deep teal"])
+    st.caption("Compare the cheapest shipping plan with protection for the least-served market.")
     st.divider()
-    st.markdown("**The decision**")
-    st.write("Allocate limited supply across markets. Compare the cheapest allocation with protection for the least-served market.")
-    st.caption("Synthetic scenarios · continuous quantities · no live traffic")
-warm = theme == "Burgundy & parchment"
-C = dict(bg="#f6f2ec", panel="#fffdfa", ink="#322923", muted="#74665e", accent="#77384a", second="#567368", border="#ded5ca") if warm else dict(bg="#eef3f6", panel="#ffffff", ink="#233a49", muted="#617783", accent="#416d88", second="#527a38", border="#cedce4")
+C = dict(bg="#050e1c", panel="#0b1b30", ink="#eef6ff", muted="#abc2d9",
+         accent="#67deff", second="#60ebbf", border="#213751")
+if theme == "Deep teal":
+    C.update(bg="#031919",panel="#0b292b",accent="#78eecc",second="#82c2ff")
 st.markdown(f"""<style>
-.stApp {{background:{C['bg']}; color:{C['ink']};}}
-[data-testid="stHeader"] {{background:{C['bg']};}}
-[data-testid="stSidebar"] {{background:{C['panel']}; border-right:1px solid {C['border']};}}
-.block-container {{max-width:1480px; padding-top:2.2rem; padding-bottom:3rem;}}
-h1,h2,h3,p,label,[data-testid="stMetricValue"] {{color:{C['ink']};}}
-h1 {{font-family:Georgia,serif; font-size:3rem !important; font-weight:500 !important; letter-spacing:-1px;}}
-h2 {{font-size:1.4rem !important; margin-top:1.4rem !important;}}
-[data-testid="stCaptionContainer"] p {{color:{C['muted']};}}
-[data-testid="stMetric"] {{background:{C['panel']}; border:1px solid {C['border']}; border-top:3px solid {C['accent']}; border-radius:8px; padding:18px;}}
-.stButton button[kind="primary"] {{background:{C['accent']};color:white;border:0;border-radius:6px;}}
-.stDownloadButton button {{border-color:{C['border']};}}
-.eyebrow {{font-size:12px;letter-spacing:2px;font-weight:700;color:{C['accent']}; margin-bottom:10px;}}
-.hero-note {{padding:16px 20px;background:{C['panel']};border-left:3px solid {C['accent']};border-radius:0 6px 6px 0;line-height:1.7;}}
-</style>""", unsafe_allow_html=True)
-st.markdown('<div class="eyebrow">OPERATIONS / SCENARIO WORKSPACE</div>', unsafe_allow_html=True)
+.stApp,[data-testid="stHeader"] {{background:{C['bg']};color:{C['ink']}}}
+[data-testid="stSidebar"] {{background:{C['panel']};border-right:1px solid {C['border']}}}
+.block-container {{max-width:1600px;padding-top:4.4rem;padding-bottom:3rem}}
+h1 {{font-size:clamp(1.45rem,2.8vw,2.2rem)!important;letter-spacing:-1px}}
+.eyebrow {{color:{C['accent']};font:bold 12px monospace;letter-spacing:2px}}
+</style><div class="eyebrow">ALLOCATION LAB &nbsp; / &nbsp; SHIV SOLANKI</div>""",unsafe_allow_html=True)
 st.title("Supply chain disruption simulator")
-st.write("When supply falls short, how much would it cost to spread the shortage across markets?")
-
-
-def example():
-    nodes = pd.DataFrame([
-        ["Supplier", "supplier", 120., 0.],
-        ["Warehouse", "distribution_centre", 120., 0.],
-        ["Market_A", "market", 0., 100.],
-        ["Market_B", "market", 0., 100.],
-    ], columns=["node_id", "node_type", "capacity_units", "demand_units"])
-    arcs = pd.DataFrame([
-        ["Supply", "Supplier", "Warehouse", 120., 1., 1.],
-        ["To_A", "Warehouse", "Market_A", 100., 1., 1.],
-        ["To_B", "Warehouse", "Market_B", 100., 3., 1.],
-    ], columns=["arc_id", "source", "target", "route_capacity_units", "cost_per_unit", "total_lead_time_days"])
-    return nodes, arcs
-
+folder = None
 
 def check(nodes, arcs):
     for table, columns in [(nodes, ["capacity_units", "demand_units"]),
@@ -124,21 +99,25 @@ if mode == "Sample library":
     folder, description = samples[selected]
     nodes = pd.read_csv(ROOT / "samples" / folder / "nodes.csv")
     arcs = pd.read_csv(ROOT / "samples" / folder / "routes.csv")
-    st.markdown(f'<div class="hero-note">{html.escape(description)}</div>', unsafe_allow_html=True)
+    st.sidebar.caption(description)
     if folder == "network":
         nodes["capacity_units"] = nodes.capacity_units.astype(float)
         nodes["demand_units"] = nodes.demand_units.astype(float)
-        event = st.selectbox("Disruption", ["Netherlands depot capacity", "Normal operations", "China supplier offline", "Close route A09", "Demand surge"])
+        control, capacity, policy = st.columns([1.2,1,1.2])
+        event = control.selectbox("Disruption", EVENTS, key="disruption")
+        policy_name = policy.selectbox("Show routes for", ["Service-first cost", "Minimum-service protection"])
         if event.startswith("Netherlands"):
-            pct = st.slider("Dutch depot capacity remaining (%)", 0, 100, 40, 1)
+            pct = capacity.slider("Dutch depot capacity remaining (%)", 0, 100, 40, 1, key="depot_pct")
             nodes.loc[nodes.node_id.eq("DC_NLD"), "capacity_units"] *= pct / 100
         elif event.startswith("China"):
             nodes.loc[nodes.node_id.eq("SUP_CHN"), "capacity_units"] = 0
         elif event.startswith("Close"):
             arcs.loc[arcs.arc_id.eq("A09"), "route_capacity_units"] = 0
         elif event.startswith("Demand"):
-            surge = st.slider("Demand increase (%)", 0, 100, 15)
+            surge = capacity.slider("Demand increase (%)", 0, 100, 15)
             nodes["demand_units"] = (nodes.demand_units * (1 + surge / 100)).round()
+        if event not in (EVENTS[0], EVENTS[4]):
+            capacity.metric("Network status", ["", "All facilities online", "China offline", "A09 closed"][EVENTS.index(event)])
     with st.sidebar.expander("Download this sample for CSV upload"):
         st.download_button("Download nodes.csv", nodes.to_csv(index=False), "nodes.csv")
         st.download_button("Download routes.csv", arcs.to_csv(index=False), "routes.csv")
@@ -170,7 +149,8 @@ except Exception as exc:
     st.error(f"Input validation: {exc}")
     st.stop()
 key = hashlib.sha256((nodes.to_csv(index=False)+arcs.to_csv(index=False)).encode()).hexdigest()[:12]
-with st.expander("Edit facilities, demand and routes"):
+editor = st.sidebar if folder == "network" else st.container()
+with editor.expander("Edit facilities, demand and routes"):
     st.caption("Edit numbers directly. Mark a route closed to set its effective capacity to zero. Market capacity is unused; market demand limits deliveries.")
     left, right = st.tabs(["Facilities & market demand", "Routes & costs"])
     with left:
@@ -226,12 +206,16 @@ if premium in ("-0.00%", "+0.00%") or (a.shipping_cost <= 1e-7 and abs(extra) < 
     premium = "0%"
 cards = [("Lowest fulfilment · cost first", f"{a.minimum_market_fulfilment_pct:.2f}%"), ("With market protection", f"{b.minimum_market_fulfilment_pct:.2f}%"), ("Shipping cost change", premium)]
 st.markdown(f"""<style>
-.kpis {{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
+.kpis {{margin-bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
 .kpis div {{background:{C['panel']};padding:16px;border:1px solid {C['border']};border-radius:10px;font-size:14px}}
 .kpis b {{display:block;font-size:32px;color:{C['accent']};font-variant-numeric:tabular-nums}}
 .kpis div:nth-child(2) b {{color:{C['second']}}}
 @media(max-width:650px){{.kpis{{grid-template-columns:1fr 1fr;gap:6px}}.kpis div{{padding:9px;font-size:13px}}.kpis b{{font-size:24px}}.kpis div:last-child{{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}}}}
 </style>""" + '<div class="kpis">' + ''.join(f'<div>{name}<b>{value}</b></div>' for name,value in cards) + '</div>',unsafe_allow_html=True)
+if folder == "network":
+    other = next(v for name, v in results.items() if name != policy_name)
+    display(rn, results[policy_name], other, event)
+    st.caption("Synthetic network · Illustrative locations and arcs, not actual shipping paths. Select a facility or route to inspect solved flows. Gold marks the restricted Dutch depot or selected link.")
 st.write(f"Both plans deliver **{a.delivered_units:,.2f} units** and leave **{abs(a.shortage_units):,.2f} unfilled**. Shipping cost changes from **{a.shipping_cost:,.2f}** to **{b.shipping_cost:,.2f}** ({premium}).")
 if gain > 0.001:
     st.success(f"Minimum fulfilment across markets rises by {gain:.2f} percentage points.")
@@ -254,7 +238,7 @@ st.altair_chart(plot, width="stretch")
 with st.expander("Detailed comparison"):
     st.dataframe(pretty.round(2), width="stretch")
 st.subheader("Route allocations")
-label = st.selectbox("Show routes for", list(results))
+label = policy_name if folder == "network" else st.selectbox("Show routes for", list(results))
 r = results[label]
 # JSON quoting prevents uploaded IDs from injecting DOT markup.
 q = json.dumps
@@ -268,7 +252,8 @@ for a in r["flows"].itertuples():
     text = f"{a.arc_id}: {max(0,a.flow_units):.2f} / {a.route_capacity_units:.2f}"
     lines.append(f'{q(a.source)} -> {q(a.target)} [label={q(text)}, color="{color}"];')
 lines.append("}")
-st.graphviz_chart("\n".join(lines))
+with st.expander("Network diagram", expanded=folder != "network"):
+    st.graphviz_chart("\n".join(lines))
 st.caption("Route labels: allocated flow / effective capacity. Red: unavailable; teal: used; grey: unused. These are abstract logistics links, not mapped roads.")
 st.dataframe(r["markets"].round(4), hide_index=True)
 with st.expander("Route allocations and numerical details"):

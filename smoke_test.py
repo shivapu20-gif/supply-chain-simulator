@@ -9,7 +9,7 @@ assert not at.exception and not at.error
 def select(label):
     return next(w for w in at.selectbox if w.label == label)
 
-for theme in ['Burgundy & parchment', 'Haze blue & green']:
+for theme in ['Midnight blue', 'Deep teal']:
     select('Appearance').set_value(theme).run()
     options=list(select('Sample scenario').options)
     for option in options:
