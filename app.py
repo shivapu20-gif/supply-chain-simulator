@@ -10,6 +10,7 @@ import pandas as pd
 import networkx as nx
 import streamlit as st
 import altair as alt
+from impact import panel
 from globe import display, EVENTS
 from src.models.service_first import solve_service_first, build_network_model, _maximum_delivery_target
 from src.models.minimum_service import solve_minimum_service_cost
@@ -108,6 +109,7 @@ if mode == "Sample library":
         policy_name = policy.selectbox("Show routes for", ["Service-first cost", "Minimum-service protection"])
         if event.startswith("Netherlands"):
             pct = capacity.slider("Dutch depot capacity remaining (%)", 0, 100, 40, 1, key="depot_pct")
+            depot_base = float(nodes.loc[nodes.node_id.eq("DC_NLD"), "capacity_units"].iloc[0])
             nodes.loc[nodes.node_id.eq("DC_NLD"), "capacity_units"] *= pct / 100
         elif event.startswith("China"):
             nodes.loc[nodes.node_id.eq("SUP_CHN"), "capacity_units"] = 0
@@ -159,6 +161,14 @@ with editor.expander("Edit facilities, demand and routes"):
         editable_arcs = arcs.copy()
         editable_arcs["closed"] = False
         edited_arcs = st.data_editor(editable_arcs, key=f"arcs_{key}", disabled=[c for c in arcs if c not in ["route_capacity_units", "cost_per_unit"]], hide_index=True)
+if folder == "network" and event.startswith("Netherlands"):
+    remaining = float(edited_nodes.loc[edited_nodes.node_id.eq("DC_NLD"), "capacity_units"].iloc[0])
+    change = 100 * (remaining / depot_base - 1)
+    direction = "loss" if change < 0 else "increase"
+    delta = f"{abs(change):.2f}".rstrip("0").rstrip(".")
+    status = f"{delta}% capacity {direction}" if abs(change) > .005 else "original capacity"
+    st.caption(f"Simulation · Dutch depot only · {status} · {depot_base:g} → {remaining:,.2f} units. "
+               "Other facilities have separate capacities.")
 effective = edited_arcs.drop(columns="closed").copy()
 effective.loc[edited_arcs.closed, "route_capacity_units"] = 0.
 if mode == "Sample library" or st.button("Solve and compare both policies", type="primary"):
@@ -222,6 +232,7 @@ if gain > 0.001:
 else:
     st.info("Both plans achieve the same minimum service level to two decimal places." if abs(gain)<0.0001 else "The difference in service is below 0.001 percentage points.")
 st.caption("Both policies maximise delivery. The first then minimises cost. The second maximises the lowest share of demand served before minimising cost.")
+impact_files = panel(results, folder or key)
 chart = pd.DataFrame({label: r["markets"].set_index("market").fulfilment_pct for label,r in results.items()})
 if mode == "Sample library" and folder == "network":
     chart.rename(index={"MKT_GBR":"UK", "MKT_DEU":"Germany", "MKT_FRA":"France"}, inplace=True)
@@ -262,6 +273,8 @@ with st.expander("Route allocations and numerical details"):
     st.write("Flow validation tolerance: 0.0001 units. Minimum-service fraction allowance: 0.0000001. Aggregate max-flow checks share NetworkX with the baseline solver; no independent cost certificate is supplied here.")
 buffer=io.BytesIO()
 with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as bundle:
+    for name, content in impact_files.items():
+        bundle.writestr(name, content)
     bundle.writestr("scenario_nodes.csv",rn.to_csv(index=False))
     bundle.writestr("scenario_routes.csv",ra.to_csv(index=False))
     bundle.writestr("comparison.csv",comparison.to_csv())

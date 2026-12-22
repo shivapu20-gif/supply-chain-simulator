@@ -71,3 +71,11 @@ The Asia–Europe sample projects 12 locations and 20 directed links onto a rota
 Switch allocation policy to update route flows. Highlight policy changes to see where volumes differ. Markers show direction only. Their speed does not represent transit time. The route inspector reports flow and capacity in model units. CSV networks and smaller examples use a diagram because they have no geographic metadata.
 
 Facility positions are illustrative, and paths are raised arcs between endpoints. No map API key or tracking feed is needed. The border mesh and land polygons in earth.b64 are zlib-compressed, base64-encoded geometry derived from Natural Earth via [world-atlas 2.0.2](https://github.com/topojson/world-atlas) at 1:110m scale. See WORLD-ATLAS-LICENSE.
+
+## Business impact and break-even
+
+The 60% loss is a hypothetical reduction at the Dutch depot alone. The default slider leaves 40% of 813 units, or 325.2. The remaining network still delivers 1,111.2 of 1,171 units.
+
+Open **Business impact · Break-even analysis** below the globe. All inputs start at zero. Estimate lost contribution margin, per-unit contractual penalties and other incremental losses for each market. Use one common cost unit. Enter additional emergency freight separately for each plan. Do not include costs already reflected in shipping, or count the same loss twice. The comparison assumes fixed deliveries and linear shortage costs. It does not model penalty thresholds or optimise for profit.
+
+The protected plan costs 231.84 more in shipping in the default scenario. It breaks even if net avoided losses across markets cover that premium plus any extra emergency freight. Illustrative sensitivity check: enter 10 per unfilled unit for MKT_GBR only and zero elsewhere. The protected plan avoids about 412.11 in losses, reducing estimated total cost by about 180.28 model units. This is a hypothetical example, not a measured saving. The ZIP includes assumptions and cost comparisons. Run `python -m pytest -q test_impact.py test_scenarios.py` to check the examples.
